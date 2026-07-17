@@ -2,14 +2,18 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { CodeEditorTheme } from '../components/Editor'
 import {
+  DEFAULT_CHALLENGE_DIFFICULTY,
   DEFAULT_COUNTDOWN_MS,
   DEFAULT_DIFFICULTY,
+  DEFAULT_GAME_MODE,
   DEFAULT_LANGUAGE,
   DEFAULT_LINES_TO_DELETE,
   DEFAULT_SURVIVAL_GOAL_MS,
   DIFFICULTY_PRESETS,
   STORAGE_KEYS,
+  type ChallengeDifficulty,
   type Difficulty,
+  type GameMode,
 } from '../utils/constants'
 
 export interface SettingsState {
@@ -28,6 +32,8 @@ export interface SettingsState {
   /** Cumulative survival time (across deaths) needed to win a run. */
   survivalGoalMs: number
   difficulty: Difficulty
+  gameMode: GameMode
+  challengeDifficulty: ChallengeDifficulty
 }
 
 type SettingsPatch =
@@ -54,6 +60,8 @@ const DEFAULT_SETTINGS: SettingsState = {
   disableUndo: true,
   survivalGoalMs: DEFAULT_SURVIVAL_GOAL_MS,
   difficulty: DEFAULT_DIFFICULTY,
+  gameMode: DEFAULT_GAME_MODE,
+  challengeDifficulty: DEFAULT_CHALLENGE_DIFFICULTY,
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -66,7 +74,7 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: STORAGE_KEYS.settings,
-      version: 5,
+      version: 6,
       storage: createJSONStorage(() => localStorage),
       // Every version bump so far has been additive (new fields with
       // defaults). Without a migrate function, zustand discards the whole
@@ -79,6 +87,9 @@ export const useSettingsStore = create<SettingsStore>()(
         return {
           ...state,
           difficulty,
+          gameMode: state.gameMode ?? DEFAULT_GAME_MODE,
+          challengeDifficulty:
+            state.challengeDifficulty ?? DEFAULT_CHALLENGE_DIFFICULTY,
           disableUndo: state.disableUndo ?? true,
           countdownMs: state.countdownMs ?? preset.countdownMs,
           linesToDelete: state.linesToDelete ?? preset.linesToDelete,

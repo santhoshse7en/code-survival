@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import {
+  CHALLENGE_TIMING,
   DIFFICULTY_PRESETS,
+  type ChallengeDifficulty,
   type Difficulty,
+  type GameMode,
 } from '../../utils/constants'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { formatSurvivalTime } from '../../utils/time'
@@ -12,10 +15,32 @@ interface InstructionsOverlayProps {
   onDismiss: () => void
 }
 
-const DIFFICULTY_OPTIONS: { id: Difficulty; label: string }[] = [
+const SURVIVAL_DIFFICULTY_OPTIONS: { id: Difficulty; label: string }[] = [
   { id: 'easy', label: 'Easy' },
   { id: 'normal', label: 'Normal' },
   { id: 'hardcore', label: 'Hardcore' },
+]
+
+const CHALLENGE_DIFFICULTY_OPTIONS: {
+  id: ChallengeDifficulty
+  label: string
+}[] = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+]
+
+const MODE_OPTIONS: { id: GameMode; label: string; hint: string }[] = [
+  {
+    id: 'survival',
+    label: 'Survival',
+    hint: 'Keep typing — timer vs. your code',
+  },
+  {
+    id: 'challenge',
+    label: 'Challenge',
+    hint: 'Solve a problem before time runs out',
+  },
 ]
 
 function Divider() {
@@ -32,31 +57,48 @@ function SectionLabel({ children }: { children: string }) {
 
 /**
  * Pre-run mission brief. Blocks the editor until the player commits —
- * only then does the "press any key" start screen appear and typing
- * begin the countdown.
+ * only then does the run begin (survival start screen or challenge brief).
  */
 export function InstructionsOverlay({
   visible,
   onDismiss,
 }: InstructionsOverlayProps) {
   const storedDifficulty = useSettingsStore((state) => state.difficulty)
+  const storedGameMode = useSettingsStore((state) => state.gameMode)
+  const storedChallengeDifficulty = useSettingsStore(
+    (state) => state.challengeDifficulty,
+  )
   const updateSettings = useSettingsStore((state) => state.updateSettings)
+
+  const [gameMode, setGameMode] = useState<GameMode>(storedGameMode)
   const [difficulty, setDifficulty] = useState<Difficulty>(storedDifficulty)
+  const [challengeDifficulty, setChallengeDifficulty] =
+    useState<ChallengeDifficulty>(storedChallengeDifficulty)
 
   if (!visible) return null
 
+  const isSurvival = gameMode === 'survival'
   const missionGoal = formatSurvivalTime(
     DIFFICULTY_PRESETS[difficulty].survivalGoalMs,
   )
+  const challengeTiming = CHALLENGE_TIMING[challengeDifficulty]
 
   const handleStart = () => {
-    const preset = DIFFICULTY_PRESETS[difficulty]
-    updateSettings({
-      difficulty,
-      countdownMs: preset.countdownMs,
-      linesToDelete: preset.linesToDelete,
-      survivalGoalMs: preset.survivalGoalMs,
-    })
+    if (isSurvival) {
+      const preset = DIFFICULTY_PRESETS[difficulty]
+      updateSettings({
+        gameMode,
+        difficulty,
+        countdownMs: preset.countdownMs,
+        linesToDelete: preset.linesToDelete,
+        survivalGoalMs: preset.survivalGoalMs,
+      })
+    } else {
+      updateSettings({
+        gameMode,
+        challengeDifficulty,
+      })
+    }
     onDismiss()
   }
 
@@ -78,26 +120,87 @@ export function InstructionsOverlay({
 
         <Divider />
 
-        <SectionLabel>Mission</SectionLabel>
-        <p className="mt-2 text-sm text-neutral-400">
-          Survive a cumulative{' '}
-          <span className="text-accent font-semibold">{missionGoal}</span>{' '}
-          across the run — deaths count toward the total.
-        </p>
+        <SectionLabel>Mode</SectionLabel>
+        <fieldset className="mt-3">
+          <legend className="sr-only">Game mode</legend>
+          <div className="space-y-2">
+            {MODE_OPTIONS.map(({ id, label, hint }) => (
+              <label
+                key={id}
+                className="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-sm"
+              >
+                <input
+                  type="radio"
+                  name="gameMode"
+                  value={id}
+                  checked={gameMode === id}
+                  onChange={() => setGameMode(id)}
+                  className="border-neutral-600 text-accent focus:ring-accent mt-0.5 h-3.5 w-3.5 bg-neutral-900 focus:ring-offset-0"
+                />
+                <span>
+                  <span className="font-medium text-neutral-200">{label}</span>
+                  <span className="mt-0.5 block text-xs text-neutral-500">
+                    {hint}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <Divider />
 
-        <SectionLabel>Rules</SectionLabel>
-        <ul className="mt-3 space-y-2 text-sm text-neutral-300">
-          <li>🟢 Real code gives you time.</li>
-          <li>🟡 Think too long — timer drains normally.</li>
-          <li>🔴 Spam typing drains faster.</li>
-          <li>
-            ☠ Timer hits zero — lose lines forever.{' '}
-            <span className="text-red-400">Game Over</span> when nothing is
-            left to delete.
-          </li>
-        </ul>
+        {isSurvival ? (
+          <>
+            <SectionLabel>Mission</SectionLabel>
+            <p className="mt-2 text-sm text-neutral-400">
+              Survive a cumulative{' '}
+              <span className="text-accent font-semibold">{missionGoal}</span>{' '}
+              across the run — deaths count toward the total.
+            </p>
+
+            <Divider />
+
+            <SectionLabel>Rules</SectionLabel>
+            <ul className="mt-3 space-y-2 text-sm text-neutral-300">
+              <li>🟢 Real code gives you time.</li>
+              <li>🟡 Think too long — timer drains normally.</li>
+              <li>🔴 Spam typing drains faster.</li>
+              <li>
+                ☠ Timer hits zero — lose lines forever.{' '}
+                <span className="text-red-400">Game Over</span> when nothing is
+                left to delete.
+              </li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <SectionLabel>Mission</SectionLabel>
+            <p className="mt-2 text-sm text-neutral-400">
+              Read a random programming challenge, then solve it in{' '}
+              <span className="text-accent font-semibold">
+                {formatSurvivalTime(challengeTiming.solveMs)}
+              </span>
+              . Pass all hidden tests to win.
+            </p>
+
+            <Divider />
+
+            <SectionLabel>Rules</SectionLabel>
+            <ul className="mt-3 space-y-2 text-sm text-neutral-300">
+              <li>
+                📖{' '}
+                {formatSurvivalTime(challengeTiming.briefMs)} to read the
+                problem before coding starts.
+              </li>
+              <li>✅ Submit when ready — tests run in your browser.</li>
+              <li>
+                ☠ Time runs out or tests fail →{' '}
+                <span className="text-red-400">Challenge Failed</span>.
+              </li>
+            </ul>
+          </>
+        )}
 
         <Divider />
 
@@ -114,22 +217,39 @@ export function InstructionsOverlay({
         <fieldset className="mt-3">
           <legend className="sr-only">Difficulty</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {DIFFICULTY_OPTIONS.map(({ id, label }) => (
-              <label
-                key={id}
-                className="flex cursor-pointer items-center gap-2 text-sm text-neutral-300"
-              >
-                <input
-                  type="radio"
-                  name="difficulty"
-                  value={id}
-                  checked={difficulty === id}
-                  onChange={() => setDifficulty(id)}
-                  className="border-neutral-600 text-accent focus:ring-accent h-3.5 w-3.5 bg-neutral-900 focus:ring-offset-0"
-                />
-                {label}
-              </label>
-            ))}
+            {isSurvival
+              ? SURVIVAL_DIFFICULTY_OPTIONS.map(({ id, label }) => (
+                  <label
+                    key={id}
+                    className="flex cursor-pointer items-center gap-2 text-sm text-neutral-300"
+                  >
+                    <input
+                      type="radio"
+                      name="difficulty"
+                      value={id}
+                      checked={difficulty === id}
+                      onChange={() => setDifficulty(id)}
+                      className="border-neutral-600 text-accent focus:ring-accent h-3.5 w-3.5 bg-neutral-900 focus:ring-offset-0"
+                    />
+                    {label}
+                  </label>
+                ))
+              : CHALLENGE_DIFFICULTY_OPTIONS.map(({ id, label }) => (
+                  <label
+                    key={id}
+                    className="flex cursor-pointer items-center gap-2 text-sm text-neutral-300"
+                  >
+                    <input
+                      type="radio"
+                      name="challengeDifficulty"
+                      value={id}
+                      checked={challengeDifficulty === id}
+                      onChange={() => setChallengeDifficulty(id)}
+                      className="border-neutral-600 text-accent focus:ring-accent h-3.5 w-3.5 bg-neutral-900 focus:ring-offset-0"
+                    />
+                    {label}
+                  </label>
+                ))}
           </div>
         </fieldset>
 

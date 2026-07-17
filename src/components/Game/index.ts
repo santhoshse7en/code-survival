@@ -1,3 +1,7 @@
+export { ChallengeBriefOverlay } from './ChallengeBriefOverlay'
+export { ChallengeHeader } from './ChallengeHeader'
+export { ChallengePanel } from './ChallengePanel'
+export { ChallengeResultsOverlay } from './ChallengeResultsOverlay'
 export { GameScreen } from './GameScreen'
 export { GameHeader } from './GameHeader'
 export { GameFooter } from './GameFooter'

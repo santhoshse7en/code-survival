@@ -41,7 +41,26 @@ export const DIFFICULTY_PRESETS: Record<Difficulty, DifficultyPreset> = {
 
 export const DEFAULT_DIFFICULTY: Difficulty = 'normal'
 
+export type GameMode = 'survival' | 'challenge'
+
+export type ChallengeDifficulty = 'easy' | 'medium' | 'hard'
+
+export const DEFAULT_GAME_MODE: GameMode = 'survival'
+
+export const DEFAULT_CHALLENGE_DIFFICULTY: ChallengeDifficulty = 'medium'
+
+/** Read time before the editor unlocks; solve time before auto-fail. */
+export const CHALLENGE_TIMING: Record<
+  ChallengeDifficulty,
+  { briefMs: number; solveMs: number }
+> = {
+  easy: { briefMs: 10_000, solveMs: 3 * 60 * 1000 },
+  medium: { briefMs: 15_000, solveMs: 6 * 60 * 1000 },
+  hard: { briefMs: 20_000, solveMs: 10 * 60 * 1000 },
+}
+
 export const STORAGE_KEYS = {
   settings: 'code-survival:settings',
   stats: 'code-survival:stats',
+  challengeStats: 'code-survival:challenge-stats',
 } as const
