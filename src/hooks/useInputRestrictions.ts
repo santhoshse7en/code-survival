@@ -6,6 +6,7 @@ export interface InputRestrictionFlags {
   disablePaste: boolean
   disableCut: boolean
   disableDragDrop: boolean
+  disableUndo: boolean
 }
 
 interface UseInputRestrictionsResult {
@@ -118,6 +119,30 @@ export function useInputRestrictions(
             .getAction(CLIPBOARD_ACTION_IDS.paste)
             ?.run()
             .catch(() => {})
+        },
+      )
+      editorInstance.addCommand(
+        monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyZ,
+        () => {
+          if (flagsRef.current.disableUndo) {
+            notifyBlocked('Undo')
+          }
+        },
+      )
+      editorInstance.addCommand(
+        monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyY,
+        () => {
+          if (flagsRef.current.disableUndo) {
+            notifyBlocked('Redo')
+          }
+        },
+      )
+      editorInstance.addCommand(
+        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyZ,
+        () => {
+          if (flagsRef.current.disableUndo) {
+            notifyBlocked('Redo')
+          }
         },
       )
 

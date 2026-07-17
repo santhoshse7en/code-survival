@@ -7,6 +7,7 @@ import {
   EditorFrame,
   ResultsOverlay,
   HesitationOverlay,
+  InstructionsOverlay,
   StartScreen,
   LanguageSelect,
   type LanguageOption,
@@ -43,6 +44,7 @@ function App() {
   const disablePaste = useSettingsStore((state) => state.disablePaste)
   const disableCut = useSettingsStore((state) => state.disableCut)
   const disableDragDrop = useSettingsStore((state) => state.disableDragDrop)
+  const disableUndo = useSettingsStore((state) => state.disableUndo)
   const updateSettings = useSettingsStore((state) => state.updateSettings)
 
   const gameStatus = useSyncExternalStore(
@@ -54,6 +56,7 @@ function App() {
   // remount with fresh content — CodeEditor is uncontrolled, so this is
   // simpler than imperatively resetting the model's value.
   const [runKey, setRunKey] = useState(0)
+  const [instructionsDismissed, setInstructionsDismissed] = useState(false)
 
   const { handleMount: handleSurvivalMount } = useEditorSurvival({
     countdownMs,
@@ -66,6 +69,7 @@ function App() {
       disablePaste,
       disableCut,
       disableDragDrop,
+      disableUndo,
     })
 
   const handleMount: OnMount = (editorInstance, monaco) => {
@@ -81,6 +85,10 @@ function App() {
   return (
     <>
       <BlockedActionToast message={blockedMessage} />
+      <InstructionsOverlay
+        visible={gameStatus === 'ready' && !instructionsDismissed}
+        onDismiss={() => setInstructionsDismissed(true)}
+      />
       <HesitationOverlay />
       <ResultsOverlay onRetry={handleRetry} />
       <LanguageSelect
@@ -93,7 +101,7 @@ function App() {
           <div className="absolute top-2 left-2 z-20">
             <QualityBadge />
           </div>
-          <StartScreen />
+          <StartScreen active={instructionsDismissed} />
           <Suspense
             fallback={
               <div className="flex h-full w-full items-center justify-center text-sm text-neutral-500">
@@ -109,7 +117,8 @@ function App() {
               readOnly={
                 settingsReadOnly ||
                 gameStatus === 'gameOver' ||
-                gameStatus === 'won'
+                gameStatus === 'won' ||
+                (gameStatus === 'ready' && !instructionsDismissed)
               }
               onMount={handleMount}
             />
